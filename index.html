@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Odliczanie do końca szkoły</title>
+  <style>
+    :root{
+      --bg:#87CEEB; /* Sky blue */
+      --card:#FFD700; /* Gold */
+      --card2:#FFA07A; /* Light Salmon */
+      --text:#2F4F4F; /* Dark Slate Gray */
+      --muted:#556B2F; /* Dark Olive Green */
+      --accent:#FF4500; /* Orange Red */
+      --accent2:#32CD32; /* Lime Green */
+      --border:#4682B4; /* Steel Blue */
+      --shadow:0 8px 20px rgba(0,0,0,.2);
+      --radius:15px;
+    }
+
+    *{ box-sizing:border-box; }
+
+    body{
+      margin:0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: linear-gradient(180deg, #FFDAB9 0%, #87CEEB 100%); /* Peach Puff to Sky Blue */
+      color:var(--text);
+      min-height:100vh;
+    }
+
+    .date{
+      padding:12px 16px;
+      border:1px solid var(--border);
+      background: rgba(255, 215, 0, 0.8); /* Gold */
+      border-radius:999px;
+      color:var(--muted);
+      box-shadow:var(--shadow);
+    }
+
+    .card{
+      background: rgba(255, 160, 122, 0.9); /* Light Salmon */
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:18px;
+    }
+
+    .hero{
+      grid-column:1 / -1;
+      background: linear-gradient(135deg, rgba(255, 69, 0, 0.2), rgba(50, 205, 50, 0.2)); /* Orange Red to Lime Green */
+    }
+
+    .hero h2{
+      margin:0 0 8px;
+      font-size:clamp(20px, 3vw, 30px);
+    }
+
+    .hero p{
+      margin:0;
+      color:var(--muted);
+      line-height:1.6;
+    }
+
+    .stat{
+      grid-column:span 3;
+      background:rgba(255,255,255,.03);
+    }
+
+    .stat h3{
+      margin:0 0 10px;
+      color:var(--muted);
+      font-size:13px;
+      text-transform:uppercase;
+      letter-spacing:.08em;
+    }
+
+    .stat .value{
+      font-size:clamp(24px, 3vw, 38px);
+      font-weight:800;
+      line-height:1.1;
+    }
+
+    .stat .small{
+      margin-top:8px;
+      color:var(--muted);
+      font-size:14px;
+    }
+
+    .full{
+      grid-column:1 / -1;
+    }
+
+    .section-title{
+      margin:0 0 14px;
+      font-size:20px;
+    }
+
+    .bar{
+      width:100%;
+      height:18px;
+      background:#FFDAB9; /* Peach Puff */
+      border:1px solid var(--border);
+      border-radius:999px;
+      overflow:hidden;
+    }
+
+    .bar > div{
+      height:100%;
+      width:0%;
+      background:linear-gradient(90deg, var(--accent), var(--accent2));
+      transition:width .35s ease;
+      border-radius:999px;
+    }
+
+    .progress-row{
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top:10px;
+      color:var(--muted);
+    }
+
+    .two-col{
+      grid-column:1 / -1;
+      display:grid;
+      grid-template-columns:1.2fr .8fr;
+      gap:16px;
+    }
+
+    .lesson-item{
+      background: rgba(255, 215, 0, 0.2); /* Gold */
+      border: 1px solid rgba(255, 69, 0, 0.5); /* Orange Red */
+      padding:14px;
+      border-radius:14px;
+      margin-bottom:10px;
+    }
+
+    .lesson-item strong{
+      color: var(--accent);
+    }
+
+    .lesson-item .big{
+      color: var(--text);
+    }
+
+    .lesson-item .mini{
+      color: var(--muted);
+    }
+
+    table{
+      width:100%;
+      border-collapse:collapse;
+      overflow:hidden;
+      border-radius:14px;
+      background:rgba(255,255,255,.02);
+    }
+
+    th, td{
+      padding:12px 10px;
+      border-bottom:1px solid var(--border);
+      text-align:left;
+      vertical-align:top;
+    }
+
+    th{
+      color:var(--muted);
+      font-size:13px;
+      text-transform:uppercase;
+      letter-spacing:.08em;
+      background:rgba(255,255,255,.03);
+    }
+
+    tr:last-child td{ border-bottom:none; }
+
+    .muted{
+      color:var(--muted);
+    }
+
+    @media (max-width: 900px){
+      .stat{ grid-column:span 6; }
+      .two-col{ grid-template-columns:1fr; }
+    }
+
+    @media (max-width: 640px){
+      .stat{ grid-column:1 / -1; }
+      th, td{ font-size:14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top">
+      <h1>Odliczanie do końca szkoły</h1>
+      <div class="date" id="todayDate">Ładowanie...</div>
+    </div>
+
+    <div class="grid">
+      <div class="card hero">
+        <h2>Plan lekcji + licznik</h2>
+        <p>
+          Strona liczy, ile zostało dni szkolnych do końca roku, ile lekcji każdego przedmiotu jeszcze będzie
+          oraz pokazuje dzisiejszy plan.
+        </p>
+      </div>
+
+      <div class="card stat">
+        <h3>Łącznie dni szkolnych</h3>
+        <div class="value" id="totalSchoolDays">--</div>
+        <div class="small">do końca roku</div>
+      </div>
+
+      <div class="card stat">
+        <h3>Poniedziałki</h3>
+        <div class="value" id="monCount">--</div>
+        <div class="small">pozostałe</div>
+      </div>
+
+      <div class="card stat">
+        <h3>Wtorki</h3>
+        <div class="value" id="tueCount">--</div>
+        <div class="small">pozostałe</div>
+      </div>
+
+      <div class="card stat">
+        <h3>Środy</h3>
+        <div class="value" id="wedCount">--</div>
+        <div class="small">pozostałe</div>
+      </div>
+
+      <div class="card stat">
+        <h3>Czwartki</h3>
+        <div class="value" id="thuCount">--</div>
+        <div class="small">pozostałe</div>
+      </div>
+
+      <div class="card stat">
+        <h3>Piątki</h3>
+        <div class="value" id="friCount">--</div>
+        <div class="small">pozostałe</div>
+      </div>
+
+      <div class="card full">
+        <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+          <strong style="font-size:18px;">Postęp do końca roku</strong>
+          <span id="progressText" class="muted">--</span>
+        </div>
+        <div class="bar"><div id="progressBar"></div></div>
+        <div class="progress-row">
+          <span id="progressLeft">--</span>
+          <span id="progressRight">--</span>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <h3 class="section-title">Dzisiejszy plan</h3>
+          <div id="todayPlan"></div>
+        </div>
+
+        <div class="card">
+          <h3 class="section-title">Teraz i potem</h3>
+          <div class="lesson-item">
+            <strong>Aktualna lekcja</strong>
+            <p class="big" id="currentLesson">--</p>
+            <p class="mini" id="currentLessonTime">--</p>
+          </div>
+          <div class="lesson-item">
+            <strong>Następna lekcja</strong>
+            <p class="big" id="nextLesson">--</p>
+            <p class="mini" id="nextLessonTime">--</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card full">
+        <h3 class="section-title">Ile zostało każdego przedmiotu</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Przedmiot</th>
+              <th>Lekcje</th>
+              <th>Minuty</th>
+              <th>Godziny</th>
+            </tr>
+          </thead>
+          <tbody id="subjectTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const schedule = {
+      monday: [
+        { subject: "Wychowanie fizyczne", start: "08:00", end: "08:45" },
+        { subject: "Wychowanie fizyczne", start: "08:50", end: "09:35" },
+        { subject: "Zajęcia z wychowawcą", start: "09:40", end: "10:25" },
+        { subject: "Chemia", start: "10:30", end: "11:15" },
+        { subject: "Witryny i aplikacje internetowe", start: "11:30", end: "12:15" },
+        { subject: "Matematyka", start: "12:20", end: "13:05" },
+        { subject: "Język polski", start: "13:10", end: "13:55" }
+      ],
+      tuesday: [
+        { subject: "Edukacja zdrowotna", start: "08:00", end: "08:45" },
+        { subject: "Język angielski", start: "08:50", end: "09:35" },
+        { subject: "Język angielski zawodowy", start: "09:40", end: "10:25" },
+        { subject: "Język polski", start: "10:30", end: "11:15" },
+        { subject: "Historia", start: "11:30", end: "12:15" },
+        { subject: "Plastyka", start: "12:20", end: "13:05" },
+        { subject: "Geografia", start: "13:10", end: "13:55" },
+        { subject: "Matematyka", start: "14:00", end: "14:45" },
+        { subject: "Religia", start: "14:50", end: "15:35" }
+      ],
+      wednesday: [
+        { subject: "Język polski", start: "08:50", end: "09:35" },
+        { subject: "Tworzenie stron i aplikacji internetowych", start: "09:40", end: "10:25" },
+        { subject: "Tworzenie stron i aplikacji internetowych", start: "10:30", end: "11:15" },
+        { subject: "Wychowanie fizyczne", start: "11:30", end: "12:15" },
+        { subject: "Systemy baz danych", start: "12:20", end: "13:05" },
+        { subject: "Biologia", start: "13:10", end: "13:55" },
+        { subject: "Edukacja dla bezpieczeństwa", start: "14:00", end: "14:45" }
+      ],
+      thursday: [
+        { subject: "Matematyka", start: "08:00", end: "08:45" },
+        { subject: "Biznes i zarządzanie", start: "08:50", end: "09:35" },
+        { subject: "Język angielski zawodowy", start: "09:40", end: "10:25" },
+        { subject: "Język angielski", start: "10:30", end: "11:15" },
+        { subject: "Fizyka", start: "11:30", end: "12:15" },
+        { subject: "Bezpieczeństwo i higiena pracy", start: "12:20", end: "13:05" },
+        { subject: "Język rosyjski", start: "13:10", end: "13:55" }
+      ],
+      friday: [
+        { subject: "Systemy baz danych", start: "08:00", end: "08:45" },
+        { subject: "Projektowanie baz danych", start: "08:50", end: "09:35" },
+        { subject: "Projektowanie baz danych", start: "09:40", end: "10:25" },
+        { subject: "Informatyka", start: "10:30", end: "11:15" },
+        { subject: "Język angielski zawodowy", start: "11:30", end: "12:15" },
+        { subject: "Witryny i aplikacje internetowe", start: "12:20", end: "13:05" },
+        { subject: "Język rosyjski", start: "13:10", end: "13:55" }
+      ]
+    };
+
+    const schoolEnd = new Date("2026-06-26T23:59:59");
+
+    const dayMap = {
+      0: "sunday",
+      1: "monday",
+      2: "tuesday",
+      3: "wednesday",
+      4: "thursday",
+      5: "friday",
+      6: "saturday"
+    };
+
+    function pad(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    function minutesFromTime(time) {
+      const [h, m] = time.split(":").map(Number);
+      return h * 60 + m;
+    }
+
+    function minutesToText(total) {
+      const h = Math.floor(total / 60);
+      const m = total % 60;
+      if (h === 0) return `${m} min`;
+      if (m === 0) return `${h} h`;
+      return `${h} h ${m} min`;
+    }
+
+    function getWeekdayCounts(startDate, endDate) {
+      const counts = {
+        monday: 0,
+        tuesday: 0,
+        wednesday: 0,
+        thursday: 0,
+        friday: 0
+      };
+
+      const d = new Date(startDate);
+      d.setHours(0, 0, 0, 0);
+
+      const last = new Date(endDate);
+      last.setHours(0, 0, 0, 0);
+
+      while (d <= last) {
+        const day = d.getDay();
+        if (day >= 1 && day <= 5) {
+          counts[dayMap[day]]++;
+        }
+        d.setDate(d.getDate() + 1);
+      }
+
+      return counts;
+    }
+
+    function getCurrentLesson(lessons, nowMinutes) {
+      let current = null;
+      let next = null;
+
+      for (let i = 0; i < lessons.length; i++) {
+        const lesson = lessons[i];
+        const start = minutesFromTime(lesson.start);
+        const end = minutesFromTime(lesson.end);
+
+        if (nowMinutes >= start && nowMinutes < end) {
+          current = lesson;
+          next = lessons[i + 1] || null;
+          break;
+        }
+
+        if (nowMinutes < start) {
+          next = lesson;
+          break;
+        }
+      }
+
+      return { current, next };
+    }
+
+    function calculateRemainingSubjects(remainingWeekdays) {
+      const totals = {};
+
+      for (const [dayName, lessons] of Object.entries(schedule)) {
+        const dayCount = remainingWeekdays[dayName] || 0;
+
+        for (const lesson of lessons) {
+          const duration = minutesFromTime(lesson.end) - minutesFromTime(lesson.start);
+
+          if (!totals[lesson.subject]) {
+            totals[lesson.subject] = { count: 0, minutes: 0 };
+          }
+
+          totals[lesson.subject].count += dayCount;
+          totals[lesson.subject].minutes += dayCount * duration;
+        }
+      }
+
+      return totals;
+    }
+
+    function formatDatePL(date) {
+      return new Intl.DateTimeFormat("pl-PL", {
+        weekday: "long",
+        year: "numeric",
+        month: "long",
+        day: "numeric"
+      }).format(date);
+    }
+
+    function render() {
+      const now = new Date();
+      const todayKey = dayMap[now.getDay()];
+      const todayLessons = schedule[todayKey] || [];
+      const nowMinutes = now.getHours() * 60 + now.getMinutes();
+      const { current, next } = getCurrentLesson(todayLessons, nowMinutes);
+
+      document.getElementById("todayDate").textContent = formatDatePL(now);
+
+      const remainingWeekdays = getWeekdayCounts(now, schoolEnd);
+      const totalDays =
+        remainingWeekdays.monday +
+        remainingWeekdays.tuesday +
+        remainingWeekdays.wednesday +
+        remainingWeekdays.thursday +
+        remainingWeekdays.friday;
+
+      document.getElementById("totalSchoolDays").textContent = `${totalDays} dni`;
+      document.getElementById("monCount").textContent = remainingWeekdays.monday;
+      document.getElementById("tueCount").textContent = remainingWeekdays.tuesday;
+      document.getElementById("wedCount").textContent = remainingWeekdays.wednesday;
+      document.getElementById("thuCount").textContent = remainingWeekdays.thursday;
+      document.getElementById("friCount").textContent = remainingWeekdays.friday;
+
+      const schoolStart = new Date(now.getFullYear(), 8, 1);
+      const totalSpan = schoolEnd - schoolStart;
+      const passed = now - schoolStart;
+      const percent = Math.max(0, Math.min(100, (passed / totalSpan) * 100));
+
+      document.getElementById("progressBar").style.width = `${percent}%`;
+      document.getElementById("progressText").textContent = `${percent.toFixed(1)}% roku szkolnego`;
+      document.getElementById("progressLeft").textContent = `Pozostało: ${totalDays} dni szkolnych`;
+      document.getElementById("progressRight").textContent = `Koniec: ${schoolEnd.toLocaleDateString("pl-PL")}`;
+
+      const subjectTotals = calculateRemainingSubjects(remainingWeekdays);
+      const tableBody = document.getElementById("subjectTable");
+
+      const sorted = Object.entries(subjectTotals).sort((a, b) => b[1].count - a[1].count);
+
+      tableBody.innerHTML = sorted.map(([subject, data]) => {
+        const hours = (data.minutes / 60).toFixed(1).replace(".", ",");
+        return `
+          <tr>
+            <td>${subject}</td>
+            <td>${data.count}</td>
+            <td>${data.minutes} min</td>
+            <td>${hours} h</td>
+          </tr>
+        `;
+      }).join("");
+
+      const planBox = document.getElementById("todayPlan");
+
+      if (todayLessons.length === 0) {
+        planBox.innerHTML = `<div class="lesson-item"><strong>Dziś</strong><p class="big">Nie ma lekcji</p></div>`;
+      } else {
+        planBox.innerHTML = todayLessons.map((lesson, index) => {
+          const isCurrent = current &&
+            current.subject === lesson.subject &&
+            current.start === lesson.start &&
+            current.end === lesson.end;
+
+          return `
+            <div class="lesson-item" style="${isCurrent ? "border-color: rgba(56,189,248,.65); background: rgba(56,189,248,.10);" : ""}">
+              <strong>${index + 1}. ${lesson.start} - ${lesson.end} ${isCurrent ? "— teraz" : ""}</strong>
+              <p class="big">${lesson.subject}</p>
+            </div>
+          `;
+        }).join("");
+      }
+
+      if (current) {
+        document.getElementById("currentLesson").textContent = current.subject;
+        document.getElementById("currentLessonTime").textContent = `${current.start} - ${current.end}`;
+      } else {
+        document.getElementById("currentLesson").textContent = "Brak";
+        document.getElementById("currentLessonTime").textContent = "Teraz nie ma lekcji";
+      }
+
+      if (next) {
+        document.getElementById("nextLesson").textContent = next.subject;
+        document.getElementById("nextLessonTime").textContent = `${next.start} - ${next.end}`;
+      } else {
+        document.getElementById("nextLesson").textContent = "Koniec";
+        document.getElementById("nextLessonTime").textContent = "Nie ma następnej lekcji";
+      }
+    }
+
+    render();
+    setInterval(render, 1000);
+  </script>
+</body>
+</html>
